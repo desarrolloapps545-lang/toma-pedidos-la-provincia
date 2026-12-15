@@ -17,18 +17,143 @@
         <img src="imagenes/logo_provincia.png" alt="La Provincia" class="app-brand-logo">
         <span class="app-brand-name">La Provincia</span>
       </div>
-      <a class="btn-ghost" href="inicio.html">Volver</a>
+      <div class="app-header-actions">
+        <button type="button" class="btn-ghost" id="btn-logout">Cerrar sesión</button>
+      </div>
     </div>
   </header>
 
-  <main class="app-main">
-    <section class="welcome-card">
-      <p class="welcome-kicker">Pedidos</p>
-      <h1 class="welcome-title">Toma de pedidos</h1>
-      <p class="welcome-text">Pantalla en construcción.</p>
-    </section>
-  </main>
+  <div class="app-shell">
+    <nav class="app-nav" aria-label="Navegación principal">
+      <div class="app-nav-inner">
+        <a class="nav-item" href="inicio.html">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5"></path>
+            <path d="M5 9.5V21h14V9.5"></path>
+            <path d="M9 21v-6h6v6"></path>
+          </svg>
+          <span class="nav-label">Inicio</span>
+        </a>
+        <a class="nav-item is-active" href="pedidos.html" aria-current="page">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+            <path d="M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2"></path>
+            <path d="M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"></path>
+            <path d="M9 12h6"></path>
+            <path d="M9 16h6"></path>
+          </svg>
+          <span class="nav-label">Pedidos</span>
+        </a>
+        <a class="nav-item" href="historial.html">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7"></path>
+            <path d="M3 4v5h5"></path>
+            <path d="M12 7v5l3 3"></path>
+          </svg>
+          <span class="nav-label">Historial</span>
+        </a>
+      </div>
+    </nav>
+
+    <main class="app-main">
+      <section class="welcome-card">
+        <p class="welcome-kicker">Pedidos</p>
+        <h1 class="welcome-title">Toma de pedidos</h1>
+      </section>
+
+      <section class="panel-card" aria-labelledby="inventario-pedidos-title">
+        <div class="panel-head">
+          <div>
+            <p class="welcome-kicker">Inventario</p>
+            <h2 id="inventario-pedidos-title" class="panel-title">Disponibilidad general</h2>
+          </div>
+          <button type="button" class="btn-ghost btn-small" id="btn-recargar-inventario">Actualizar</button>
+        </div>
+        <p id="inventario-estado" class="mensaje" role="status" aria-live="polite"></p>
+        <div class="inventory-grid inventory-grid-compact" id="inventario-grid" aria-label="Totales de inventario"></div>
+      </section>
+
+      <section class="panel-card" aria-labelledby="form-pedido-title">
+        <div class="panel-head">
+          <div>
+            <p class="welcome-kicker">Nuevo pedido</p>
+            <h2 id="form-pedido-title" class="panel-title">Datos del pedido</h2>
+          </div>
+        </div>
+
+        <form id="pedido-form" class="pedido-form" novalidate>
+          <div class="field">
+            <label class="label" for="cliente">Cliente</label>
+            <select class="input input-select" id="cliente" name="cliente" required>
+              <option value="">Cargando clientes…</option>
+            </select>
+          </div>
+
+          <div class="pedido-items-block">
+            <div class="pedido-items-head">
+              <div>
+                <h3 class="pedido-items-title">Producto</h3>
+              </div>
+            </div>
+
+            <div class="pedido-entry" id="pedido-entry">
+              <div class="pedido-item-grid">
+                <div class="field">
+                  <label class="label" for="producto">Producto</label>
+                  <select class="input input-select" id="producto" name="producto">
+                    <option value="">Selecciona un producto</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="label" for="peso">Peso (kg)</label>
+                  <input class="input" id="peso" name="peso" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+                </div>
+                <div class="field">
+                  <label class="label" for="bultos">Bultos</label>
+                  <input class="input" id="bultos" name="bultos" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
+                </div>
+              </div>
+
+              <div class="pedido-item-pricing">
+                <div class="pedido-price-pill">
+                  <span class="pedido-price-label">Precio por kg</span>
+                  <strong class="pedido-price-value" id="precio-kg-preview">—</strong>
+                </div>
+                <div class="pedido-price-pill is-total">
+                  <span class="pedido-price-label">Subtotal</span>
+                  <strong class="pedido-price-value" id="subtotal-preview">$0</strong>
+                </div>
+              </div>
+
+              <div class="pedido-entry-actions">
+                <button type="button" class="btn-secondary" id="btn-agregar-item">+ Agregar producto</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pedido-resumen" aria-labelledby="resumen-title">
+            <div class="pedido-resumen-head">
+              <h3 id="resumen-title" class="pedido-items-title">Resumen del pedido</h3>
+            </div>
+            <div id="pedido-resumen-contenido" class="pedido-resumen-contenido">
+              <p class="resumen-vacio">Agrega productos para ver el resumen.</p>
+            </div>
+          </div>
+
+          <p id="pedido-mensaje" class="mensaje" role="status" aria-live="polite"></p>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary" id="btn-guardar-pedido">
+              <span class="btn-text">Guardar pedido</span>
+              <span class="btn-spinner" aria-hidden="true"></span>
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
 
   <script type="module" src="funciones/coneccion.js"></script>
+  <script type="module" src="funciones/pedidos.js"></script>
 </body>
 </html>

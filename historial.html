@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1f6b3a">
+  <title>Historial | La Provincia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilos/estilos.css">
+</head>
+<body class="page-app">
+  <header class="app-header">
+    <div class="app-header-inner">
+      <div class="app-brand">
+        <img src="imagenes/logo_provincia.png" alt="La Provincia" class="app-brand-logo">
+        <span class="app-brand-name">La Provincia</span>
+      </div>
+      <div class="app-header-actions">
+        <button type="button" class="btn-ghost" id="btn-logout">Cerrar sesión</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <nav class="app-nav" aria-label="Navegación principal">
+      <div class="app-nav-inner">
+        <a class="nav-item" href="inicio.html">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5"></path>
+            <path d="M5 9.5V21h14V9.5"></path>
+            <path d="M9 21v-6h6v6"></path>
+          </svg>
+          <span class="nav-label">Inicio</span>
+        </a>
+        <a class="nav-item" href="pedidos.html">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+            <path d="M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2"></path>
+            <path d="M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"></path>
+            <path d="M9 12h6"></path>
+            <path d="M9 16h6"></path>
+          </svg>
+          <span class="nav-label">Pedidos</span>
+        </a>
+        <a class="nav-item is-active" href="historial.html" aria-current="page">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7"></path>
+            <path d="M3 4v5h5"></path>
+            <path d="M12 7v5l3 3"></path>
+          </svg>
+          <span class="nav-label">Historial</span>
+        </a>
+      </div>
+    </nav>
+
+    <main class="app-main">
+      <section class="welcome-card">
+        <p class="welcome-kicker">Historial</p>
+        <h1 class="welcome-title">Historial de pedidos</h1>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="funciones/coneccion.js"></script>
+  <script type="module" src="funciones/historial.js"></script>
+</body>
+</html>
