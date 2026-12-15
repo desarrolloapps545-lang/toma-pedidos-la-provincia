@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1f6b3a">
+  <title>Inicio | La Provincia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilos/estilos.css">
+</head>
+<body class="page-app">
+  <header class="app-header">
+    <div class="app-header-inner">
+      <div class="app-brand">
+        <img src="imagenes/logo_provincia.png" alt="La Provincia" class="app-brand-logo">
+        <span class="app-brand-name">La Provincia</span>
+      </div>
+      <button type="button" class="btn-ghost" id="btn-logout">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <section class="welcome-card">
+      <p class="welcome-kicker">Panel principal</p>
+      <h1 class="welcome-title">Hola, <span id="user-name">...</span></h1>
+      <p class="welcome-text">Sesión iniciada correctamente. Desde aquí podrás gestionar los pedidos.</p>
+    </section>
+  </main>
+
+  <script type="module" src="funciones/coneccion.js"></script>
+  <script type="module">
+    import { supabase } from './funciones/coneccion.js';
+
+    const userNameEl = document.getElementById('user-name');
+    const btnLogout = document.getElementById('btn-logout');
+
+    async function protegerPagina() {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        window.location.replace('index.html');
+        return null;
+      }
+      return session;
+    }
+
+    const session = await protegerPagina();
+    if (session) {
+      const meta = session.user.user_metadata || {};
+      const nombre = meta.full_name || meta.name || session.user.email || 'Usuario';
+      userNameEl.textContent = nombre;
+    }
+
+    btnLogout.addEventListener('click', async () => {
+      btnLogout.disabled = true;
+      btnLogout.textContent = 'Saliendo…';
+      await supabase.auth.signOut();
+      window.location.replace('index.html');
+    });
+  </script>
+</body>
+</html>
