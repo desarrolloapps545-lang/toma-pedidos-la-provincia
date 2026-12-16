@@ -10,6 +10,9 @@ const btnAgregarItem = document.getElementById('btn-agregar-item');
 const pedidoMensaje = document.getElementById('pedido-mensaje');
 const btnGuardarPedido = document.getElementById('btn-guardar-pedido');
 const pedidoResumenContenido = document.getElementById('pedido-resumen-contenido');
+const nuevoClienteInput = document.getElementById('nuevo-cliente');
+const btnGuardarCliente = document.getElementById('btn-guardar-cliente');
+const clienteMensaje = document.getElementById('cliente-mensaje');
 
 const productoSelect = document.getElementById('producto');
 const pesoInput = document.getElementById('peso');
@@ -53,6 +56,18 @@ function limpiarMensajePedido() {
   if (!pedidoMensaje) return;
   pedidoMensaje.textContent = '';
   pedidoMensaje.className = 'mensaje';
+}
+
+function mostrarMensajeCliente(texto, tipo = 'info') {
+  if (!clienteMensaje) return;
+  clienteMensaje.textContent = texto;
+  clienteMensaje.className = `mensaje mensaje-${tipo} visible`;
+}
+
+function limpiarMensajeCliente() {
+  if (!clienteMensaje) return;
+  clienteMensaje.textContent = '';
+  clienteMensaje.className = 'mensaje';
 }
 
 function setGuardando(guardando) {
@@ -225,9 +240,10 @@ function setClientesLoading() {
   clienteSelect.disabled = true;
 }
 
-async function cargarClientes() {
+async function cargarClientes(seleccionar = '', { silencioso = false } = {}) {
   if (!clienteSelect) return;
-  setClientesLoading();
+  const valorPrevio = clienteSelect.value || '';
+  if (!silencioso) setClientesLoading();
 
   const { data, error } = await supabase
     .from('clientes')
@@ -236,8 +252,10 @@ async function cargarClientes() {
 
   if (error) {
     console.error('Error cargando clientes:', error);
-    clienteSelect.innerHTML = '<option value="">No se pudieron cargar los clientes</option>';
-    clienteSelect.disabled = false;
+    if (!silencioso) {
+      clienteSelect.innerHTML = '<option value="">No se pudieron cargar los clientes</option>';
+      clienteSelect.disabled = false;
+    }
     return;
   }
 
@@ -245,7 +263,15 @@ async function cargarClientes() {
     .map((row) => String(row.cliente ?? '').trim())
     .filter(Boolean);
 
-  const unicos = [...new Set(clientes)];
+  const vistos = new Set();
+  const unicos = [];
+  for (const nombre of clientes) {
+    const key = nombre.toLowerCase();
+    if (vistos.has(key)) continue;
+    vistos.add(key);
+    unicos.push(nombre);
+  }
+
   clienteSelect.innerHTML = '<option value="">Selecciona un cliente</option>';
   for (const nombre of unicos) {
     const option = document.createElement('option');
@@ -257,6 +283,63 @@ async function cargarClientes() {
 
   if (unicos.length === 0) {
     clienteSelect.innerHTML = '<option value="">No hay clientes registrados</option>';
+    return;
+  }
+
+  const objetivo = seleccionar || valorPrevio;
+  if (objetivo) {
+    const match = unicos.find((n) => n.toLowerCase() === objetivo.toLowerCase());
+    if (match) clienteSelect.value = match;
+  }
+}
+
+async function guardarCliente() {
+  limpiarMensajeCliente();
+  const nombre = nuevoClienteInput?.value?.trim() || '';
+  if (!nombre) {
+    mostrarMensajeCliente('Escribe el nombre del cliente.', 'error');
+    nuevoClienteInput?.focus();
+    return;
+  }
+
+  if (btnGuardarCliente) btnGuardarCliente.disabled = true;
+  try {
+    const { data: existentes, error: errorExistente } = await supabase
+      .from('clientes')
+      .select('cliente')
+      .ilike('cliente', nombre)
+      .limit(1);
+
+    if (errorExistente) {
+      console.error('Error validando cliente:', errorExistente);
+      mostrarMensajeCliente(`No se pudo validar el cliente: ${errorExistente.message}`, 'error');
+      return;
+    }
+
+    if (Array.isArray(existentes) && existentes.length > 0) {
+      const nombreExistente = String(existentes[0].cliente || nombre).trim();
+      await cargarClientes(nombreExistente, { silencioso: true });
+      if (nuevoClienteInput) nuevoClienteInput.value = '';
+      return;
+    }
+
+    const { error } = await supabase
+      .from('clientes')
+      .insert([{ cliente: nombre }]);
+
+    if (error) {
+      console.error('Error guardando cliente:', error);
+      mostrarMensajeCliente(`No se pudo guardar el cliente: ${error.message}`, 'error');
+      return;
+    }
+
+    if (nuevoClienteInput) nuevoClienteInput.value = '';
+    await cargarClientes(nombre, { silencioso: true });
+  } catch (err) {
+    console.error('Error inesperado guardando cliente:', err);
+    mostrarMensajeCliente('Ocurrió un error al guardar el cliente.', 'error');
+  } finally {
+    if (btnGuardarCliente) btnGuardarCliente.disabled = false;
   }
 }
 
@@ -559,6 +642,14 @@ async function inicializar() {
     btnAgregarItem.addEventListener('click', agregarProductoAlPedido);
   }
 
+  const clienteForm = document.getElementById('cliente-form');
+  if (clienteForm) {
+    clienteForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await guardarCliente();
+    });
+  }
+
   [productoSelect, pesoInput, bultosInput].forEach((el) => {
     if (!el) return;
     el.addEventListener('input', actualizarPreviewEntrada);
@@ -583,9 +674,21 @@ async function inicializar() {
   }
 
   await Promise.all([cargarClientes(), cargarInventario(), cargarPrecios()]);
+
+  // Actualizacion silenciosa para reflejar clientes registrados desde otros dispositivos.
+  setInterval(() => {
+    cargarClientes(undefined, { silencioso: true });
+  }, 15000);
   actualizarPreviewEntrada();
   renderResumenPedido();
   actualizarEstadoBotonAgregar();
 }
 
 inicializar();
+
+
+
+
+
+
+

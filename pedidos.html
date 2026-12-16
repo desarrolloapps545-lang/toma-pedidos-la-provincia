@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
@@ -24,7 +24,7 @@
   </header>
 
   <div class="app-shell">
-    <nav class="app-nav" aria-label="Navegación principal">
+    <nav class="app-nav" aria-label="NavegaciÃ³n principal">
       <div class="app-nav-inner">
         <a class="nav-item" href="inicio.html">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -73,6 +73,26 @@
         <div class="inventory-grid inventory-grid-compact" id="inventario-grid" aria-label="Totales de inventario"></div>
       </section>
 
+      <section class="panel-card" aria-labelledby="nuevo-cliente-title">
+        <div class="panel-head">
+          <div>
+            <p class="welcome-kicker">Clientes</p>
+            <h2 id="nuevo-cliente-title" class="panel-title">Registrar cliente</h2>
+          </div>
+        </div>
+
+        <form id="cliente-form" class="cliente-form" novalidate>
+          <div class="field">
+            <label class="label" for="nuevo-cliente">Nombre del cliente</label>
+            <div class="cliente-nuevo-row">
+              <input class="input" id="nuevo-cliente" type="text" placeholder="Nombre del cliente" autocomplete="off">
+              <button type="submit" class="btn-secondary" id="btn-guardar-cliente">Guardar</button>
+            </div>
+            <p id="cliente-mensaje" class="mensaje" role="status" aria-live="polite"></p>
+          </div>
+        </form>
+      </section>
+
       <section class="panel-card" aria-labelledby="form-pedido-title">
         <div class="panel-head">
           <div>
@@ -85,7 +105,7 @@
           <div class="field">
             <label class="label" for="cliente">Cliente</label>
             <select class="input input-select" id="cliente" name="cliente" required>
-              <option value="">Cargando clientes…</option>
+              <option value="">Cargando clientes...</option>
             </select>
           </div>
 
@@ -117,7 +137,7 @@
               <div class="pedido-item-pricing">
                 <div class="pedido-price-pill">
                   <span class="pedido-price-label">Precio por kg</span>
-                  <strong class="pedido-price-value" id="precio-kg-preview">—</strong>
+                  <strong class="pedido-price-value" id="precio-kg-preview">â€”</strong>
                 </div>
                 <div class="pedido-price-pill is-total">
                   <span class="pedido-price-label">Subtotal</span>
@@ -157,3 +177,6 @@
   <script type="module" src="funciones/pedidos.js"></script>
 </body>
 </html>
+
+
+

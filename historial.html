@@ -60,6 +60,43 @@
         <p class="welcome-kicker">Historial</p>
         <h1 class="welcome-title">Historial de pedidos</h1>
       </section>
+
+      <section class="panel-card" aria-labelledby="historial-title">
+        <div class="panel-head">
+          <div>
+            <p class="welcome-kicker">Pedidos</p>
+            <h2 id="historial-title" class="panel-title">Pedidos registrados</h2>
+          </div>
+          <button type="button" class="btn-ghost btn-small" id="btn-recargar-historial">Actualizar</button>
+        </div>
+
+        <div class="filters-grid">
+          <div class="field">
+            <label class="label" for="filtro-fecha-desde">Desde</label>
+            <input class="input" type="date" id="filtro-fecha-desde">
+          </div>
+          <div class="field">
+            <label class="label" for="filtro-fecha-hasta">Hasta</label>
+            <input class="input" type="date" id="filtro-fecha-hasta">
+          </div>
+          <div class="field">
+            <label class="label" for="filtro-cliente">Cliente</label>
+            <select class="input input-select" id="filtro-cliente">
+              <option value="">Todos los clientes</option>
+            </select>
+          </div>
+          <div class="field filter-actions">
+            <label class="label label-spacer" aria-hidden="true">Acciones</label>
+            <button type="button" class="btn-secondary" id="btn-limpiar-filtros">Limpiar filtros</button>
+          </div>
+        </div>
+
+        <p id="historial-estado" class="mensaje" role="status" aria-live="polite"></p>
+
+        <div id="historial-lista" class="historial-lista" aria-label="Historial de pedidos">
+          <div class="inventory-loading">Cargando pedidos...</div>
+        </div>
+      </section>
     </main>
   </div>
 

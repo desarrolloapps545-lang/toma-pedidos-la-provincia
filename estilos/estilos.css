@@ -13,6 +13,7 @@
   --line: #dbe6df;
   --surface: #ffffff;
   --bg: #f4f8f5;
+  --brand-cream: #fef3d7;
   --danger: #c0392b;
   --danger-bg: #fdecea;
   --ok: #1f7a45;
@@ -96,11 +97,11 @@ p, h1, h2, h3, h4, h5, h6 {
 .login-card {
   width: 100%;
   max-width: 440px;
-  background: var(--surface);
+  background: var(--brand-cream);
   border-radius: 24px;
   padding: 32px 28px 28px;
   box-shadow: var(--shadow);
-  border: 1px solid #e6efe9;
+  border: 1px solid #eadfbf;
 }
 
 /* Marca */
@@ -114,7 +115,6 @@ p, h1, h2, h3, h4, h5, h6 {
   height: 112px;
   object-fit: contain;
   margin: 0 auto 16px;
-  filter: drop-shadow(0 4px 10px rgba(22, 77, 42, 0.12));
 }
 
 .brand-kicker {
@@ -395,8 +395,8 @@ p, h1, h2, h3, h4, h5, h6 {
 }
 
 .app-header {
-  background: var(--surface);
-  border-bottom: 1px solid #e3ece6;
+  background: var(--brand-cream);
+  border-bottom: 1px solid #eadfbf;
   position: sticky;
   top: 0;
   z-index: 20;
@@ -952,6 +952,157 @@ p, h1, h2, h3, h4, h5, h6 {
   text-align: right;
 }
 
+/* Historial */
+.filters-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+  align-items: end;
+}
+
+.filter-actions .btn-secondary {
+  width: 100%;
+}
+
+.label-spacer {
+  visibility: hidden;
+}
+
+.historial-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.history-card {
+  background: linear-gradient(180deg, #fbfefd 0%, #f4f9f6 100%);
+  border: 1px solid #dbe8e1;
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.history-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.history-card-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.history-date {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64756b;
+  margin-bottom: 4px;
+  text-transform: capitalize;
+}
+
+.history-client {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.3;
+  margin-bottom: 6px;
+  word-break: break-word;
+}
+
+.history-meta {
+  font-size: 13px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.history-card-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.history-total {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--green-900);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.history-card-actions {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #e1ebe5;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.status-pending {
+  color: #8a5a00;
+  background: #fff7e6;
+  border-color: #f2dfab;
+}
+
+.status-ok {
+  color: #16613a;
+  background: #e9f6ee;
+  border-color: #cfe6d8;
+}
+
+.status-bad {
+  color: #9a2c22;
+  background: #fdecea;
+  border-color: #f2d1cd;
+}
+
+@media (max-width: 720px) {
+  .filters-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .label-spacer {
+    display: none;
+  }
+
+  .history-card-top {
+    flex-direction: column;
+  }
+
+  .history-card-side {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .history-card-actions {
+    justify-content: stretch;
+  }
+
+  .history-card-actions .btn-secondary,
+  .history-card-actions .btn-ghost {
+    width: 100%;
+  }
+}
+
 .resumen-total {
   display: flex;
   align-items: center;
@@ -1109,4 +1260,36 @@ p, h1, h2, h3, h4, h5, h6 {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Registro de cliente en toma de pedidos */
+.cliente-nuevo {
+  margin-top: 10px;
+  padding-top: 14px;
+  border-top: 1px dashed #d7e5dc;
+}
+.cliente-nuevo-row {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+.cliente-nuevo-row .input {
+  flex: 1;
+  min-width: 0;
+}
+.cliente-nuevo-row .btn-secondary {
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .cliente-nuevo-row {
+    flex-direction: column;
+  }
+  .cliente-nuevo-row .btn-secondary {
+    width: 100%;
+  }
+}
+.cliente-registro {
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e3ece7;
 }
