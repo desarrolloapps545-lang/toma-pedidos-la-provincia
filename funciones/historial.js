@@ -14,6 +14,23 @@ const LOGO_URL = 'imagenes/logo_provincia.png';
 let logoDataUrl = null;
 let pedidosCache = [];
 
+function emojiProducto(nombre) {
+  const key = String(nombre || '').trim().toUpperCase();
+  const map = {
+    'PECHUGA': '🍗',
+    'PERNIL': '🍖',
+    'ALA ESP': '🪽',
+    'ALA HUESO': '🪽',
+    'HUESO': '🦴',
+  };
+  return map[key] || '📦';
+}
+
+function etiquetaProducto(nombre) {
+  const n = String(nombre || '').trim();
+  return `${emojiProducto(n)} ${n}`.trim();
+}
+
 async function protegerPagina() {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) {
@@ -250,7 +267,7 @@ function renderPedidos(pedidos) {
   if (!listaEl) return;
   if (!pedidos.length) {
     const hayBase = obtenerPedidosVisibles().length > 0;
-    listaEl.innerHTML = `<div class="inventory-loading">${hayBase ? 'No hay pedidos para los filtros seleccionados.' : 'No hay pedidos pendientes en el historial.'}</div>`;
+    listaEl.innerHTML = `<div class="inventory-loading">${hayBase ? '🔎 No hay pedidos para los filtros seleccionados.' : '📭 No hay pedidos pendientes en el historial.'}</div>`;
     return;
   }
 
@@ -259,23 +276,23 @@ function renderPedidos(pedidos) {
     const fecha = formatearFecha(pedido.fecha_pedido || pedido.created_at);
     const total = obtenerTotal(pedido);
     const items = obtenerItemsPedido(pedido);
-    const resumenItems = items.map((i) => `${escapeHtml(i.producto)} (${formatearCantidad(i.peso)} kg)`).join(', ');
+    const resumenItems = items.map((i) => `${etiquetaProducto(i.producto)} (${formatearCantidad(i.peso)} kg)`).join(', ');
 
     return `
       <article class="history-card">
         <div class="history-card-top">
           <div class="history-card-main">
-            <p class="history-date">${escapeHtml(fecha)}</p>
-            <h3 class="history-client">${escapeHtml(cliente)}</h3>
-            <p class="history-meta">${items.length} producto${items.length === 1 ? '' : 's'}${resumenItems ? ` · ${resumenItems}` : ''}</p>
+            <p class="history-date">📅 ${escapeHtml(fecha)}</p>
+            <h3 class="history-client">👤 ${escapeHtml(cliente)}</h3>
+            <p class="history-meta">🧾 Pedido #${pedido.id} · ${items.length} producto${items.length === 1 ? '' : 's'}${resumenItems ? ` · ${resumenItems}` : ''}</p>
           </div>
           <div class="history-card-side">
             <span class="status-badge ${estadoClase(pedido.estado)}">${escapeHtml(estadoTexto(pedido.estado))}</span>
-            <p class="history-total">${formatearMoneda(total)}</p>
+            <p class="history-total">💰 ${formatearMoneda(total)}</p>
           </div>
         </div>
         <div class="history-card-actions">
-          <button type="button" class="btn-secondary btn-small" data-action="pdf" data-id="${pedido.id}">Descargar PDF</button>
+          <button type="button" class="btn-secondary btn-small" data-action="pdf" data-id="${pedido.id}">📄 Descargar PDF</button>
         </div>
       </article>
     `;
@@ -305,7 +322,7 @@ function renderPedidos(pedidos) {
 async function cargarPedidos() {
   if (!listaEl) return;
   limpiarEstado();
-  listaEl.innerHTML = '<div class="inventory-loading">Cargando pedidos...</div>';
+  listaEl.innerHTML = '<div class="inventory-loading">⏳ Cargando pedidos...</div>';
 
   let data = null;
   let error = null;
@@ -374,19 +391,24 @@ function nombreArchivoPedido(pedido) {
   return `pedido-${fecha}-${cliente}.pdf`;
 }
 
-async function generarPdfPedido(pedido) {
-  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+export async function generarPdfPedido(pedido) {
+  const doc = new jsPDF({ unit: 'mm', format: [140, 180], orientation: 'portrait' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 14;
   const contentWidth = pageWidth - margin * 2;
-  const verde = [31, 107, 58];
-  const verdeOscuro = [22, 77, 42];
+  const fondo = [255, 243, 215];
+  const verdeFondoLogo = [35, 61, 32];
   const gris = [90, 106, 96];
-  const linea = [219, 230, 223];
+  const linea = [211, 197, 165];
+  const texto = [26, 42, 31];
 
-  doc.setFillColor(...verde);
-  doc.rect(0, 0, pageWidth, 36, 'F');
+  function pintarFondo() {
+    doc.setFillColor(...fondo);
+    doc.rect(0, 0, pageWidth, pageHeight, 'F');
+  }
+
+  pintarFondo();
 
   const logo = await cargarLogoDataUrl();
   if (logo) {
@@ -397,20 +419,26 @@ async function generarPdfPedido(pedido) {
     }
   }
 
-  const textX = logo ? margin + 30 : margin;
-  doc.setTextColor(255, 255, 255);
+  const textX = logo ? margin + 28 : margin;
+  doc.setTextColor(...verdeFondoLogo);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(18);
-  doc.text('LA PROVINCIA', textX, 15);
+  doc.setFontSize(16);
+  doc.text('LA PROVINCIA', textX, 14);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.text('Granja - Procesado y marinado de pollos', textX, 21);
-  doc.text('Detalle de pedido', textX, 27);
-
-  doc.setTextColor(...verdeOscuro);
+  doc.setFontSize(8.5);
+  doc.setTextColor(...gris);
+  doc.text('Granja - Procesado y marinado de pollos', textX, 20);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13);
-  doc.text('Resumen del pedido', margin, 48);
+  doc.setFontSize(9);
+  doc.setTextColor(...verdeFondoLogo);
+  doc.text('COMPROBANTE DE PEDIDO', textX, 26);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...texto);
+  doc.text(`Pedido #${pedido.id ?? '-'}   |   Emisión: ${new Date().toLocaleDateString('es-CO')}`, textX, 31);
+
+  doc.setDrawColor(...linea);
+  doc.setLineWidth(0.4);
+  doc.line(margin, 36, pageWidth - margin, 36);
 
   const cliente = normalizarCliente(pedido.cliente);
   const fecha = formatearFechaLarga(pedido.fecha_pedido || pedido.created_at);
@@ -418,131 +446,151 @@ async function generarPdfPedido(pedido) {
   const total = obtenerTotal(pedido);
   const items = obtenerItemsPedido(pedido);
 
-  const infoY = 56;
-  const col2X = margin + contentWidth / 2;
-  doc.setFontSize(9);
-  doc.setTextColor(...gris);
-  doc.setFont('helvetica', 'normal');
-  doc.text('Cliente', margin, infoY);
-  doc.text('Fecha', col2X, infoY);
-  doc.text('Estado', margin, infoY + 16);
-  doc.text('Total', col2X, infoY + 16);
-
-  doc.setFontSize(11);
-  doc.setTextColor(26, 42, 31);
-  doc.setFont('helvetica', 'bold');
-  doc.text(doc.splitTextToSize(cliente, (contentWidth / 2) - 6), margin, infoY + 6);
-  doc.text(doc.splitTextToSize(fecha, (contentWidth / 2) - 6), col2X, infoY + 6);
-  doc.text(String(estado).toUpperCase(), margin, infoY + 22);
-  doc.setTextColor(...verde);
-  doc.text(formatearMoneda(total), col2X, infoY + 22);
-
-  let y = infoY + 32;
-  doc.setDrawColor(...linea);
-  doc.line(margin, y, pageWidth - margin, y);
-  y += 10;
-
-  doc.setTextColor(...verdeOscuro);
+  let y = 50;
+  doc.setTextColor(...verdeFondoLogo);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
-  doc.text('Productos', margin, y);
+  doc.text('Resumen del pedido', margin, y);
+  y += 6;
+
+  const resumenCols = [
+    { label: 'Cliente', x: margin, w: 46 },
+    { label: 'Fecha', x: margin + 46, w: 36 },
+    { label: 'Estado', x: margin + 82, w: 30 },
+  ];
+
+  doc.setFillColor(...verdeFondoLogo);
+  doc.rect(margin, y - 4.5, contentWidth, 8, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  resumenCols.forEach((col) => doc.text(col.label, col.x + 2, y));
+  y += 7;
+
+  doc.setFillColor(252, 246, 231);
+  doc.setDrawColor(...linea);
+  doc.rect(margin, y - 4.5, contentWidth, 10, 'FD');
+  doc.setTextColor(...texto);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  const resumenValores = [cliente, fecha, String(estado).toUpperCase()];
+  resumenCols.forEach((col, i) => {
+    const valor = doc.splitTextToSize(String(resumenValores[i] ?? '-'), col.w - 4)[0];
+    doc.text(String(valor), col.x + 2, y + 1.5);
+  });
+  y += 16;
+
+  doc.setTextColor(...verdeFondoLogo);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.text('Detalle de productos', margin, y);
   y += 6;
 
   const cols = [
-    { label: 'Producto', x: margin, w: 46, align: 'left' },
-    { label: 'Precio/kg', x: margin + 46, w: 34, align: 'right' },
-    { label: 'Peso (kg)', x: margin + 80, w: 28, align: 'right' },
-    { label: 'Bultos', x: margin + 108, w: 24, align: 'right' },
-    { label: 'Subtotal', x: margin + 132, w: 50, align: 'right' },
+    { label: 'Producto', x: margin, w: 42, align: 'left' },
+    { label: 'Precio/kg', x: margin + 42, w: 24, align: 'right' },
+    { label: 'Peso (kg)', x: margin + 66, w: 20, align: 'right' },
+    { label: 'Subtotal', x: margin + 86, w: 26, align: 'right' },
   ];
 
   function dibujarEncabezadoTabla(posY) {
-    doc.setFillColor(243, 249, 245);
-    doc.rect(margin, posY - 5, contentWidth, 8, 'F');
-    doc.setTextColor(...verdeOscuro);
+    doc.setFillColor(...verdeFondoLogo);
+    doc.rect(margin, posY - 4.5, contentWidth, 8, 'F');
+    doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
     cols.forEach((col) => {
       if (col.align === 'right') {
-        doc.text(col.label, col.x + col.w, posY, { align: 'right' });
+        doc.text(col.label, col.x + col.w - 2, posY, { align: 'right' });
       } else {
-        doc.text(col.label, col.x, posY);
+        doc.text(col.label, col.x + 2, posY);
       }
     });
-    return posY + 6;
+    return posY + 7;
   }
 
   y = dibujarEncabezadoTabla(y);
 
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(26, 42, 31);
-  doc.setFontSize(9);
+  doc.setTextColor(...texto);
+  doc.setFontSize(9.5);
 
-  const filas = items.length ? items : [{ producto: 'Sin productos', peso: 0, bultos: 0, precioKg: 0, subtotal: 0 }];
+  const filas = items.length ? items : [{ producto: 'Sin productos', peso: 0, precioKg: 0, subtotal: 0 }];
   filas.forEach((item, index) => {
-    if (y > pageHeight - 36) {
+    if (y > pageHeight - 34) {
       doc.addPage();
+      pintarFondo();
       y = 20;
       y = dibujarEncabezadoTabla(y);
       doc.setFont('helvetica', 'normal');
-      doc.setTextColor(26, 42, 31);
-      doc.setFontSize(9);
+      doc.setTextColor(...texto);
+      doc.setFontSize(9.5);
     }
 
     if (index % 2 === 0) {
-      doc.setFillColor(252, 254, 253);
-      doc.rect(margin, y - 4.5, contentWidth, 7, 'F');
+      doc.setFillColor(252, 246, 231);
+      doc.rect(margin, y - 4.5, contentWidth, 7.5, 'F');
     }
 
     const valores = [
       String(item.producto || '-'),
       formatearMoneda(item.precioKg),
       `${formatearCantidad(item.peso)} kg`,
-      formatearCantidad(item.bultos),
       formatearMoneda(item.subtotal),
     ];
 
     valores.forEach((valor, i) => {
       const col = cols[i];
-      const texto = col.align === 'left' ? doc.splitTextToSize(valor, col.w - 2)[0] : valor;
+      const txt = col.align === 'left' ? doc.splitTextToSize(valor, col.w - 4)[0] : valor;
       if (col.align === 'right') {
-        doc.text(String(texto), col.x + col.w, y, { align: 'right' });
+        doc.text(String(txt), col.x + col.w - 2, y, { align: 'right' });
       } else {
-        doc.text(String(texto), col.x, y);
+        doc.text(String(txt), col.x + 2, y);
       }
     });
 
     doc.setDrawColor(...linea);
-    doc.line(margin, y + 2.5, pageWidth - margin, y + 2.5);
-    y += 7;
+    doc.setLineWidth(0.2);
+    doc.line(margin, y + 2.8, pageWidth - margin, y + 2.8);
+    y += 7.5;
   });
 
-  y += 4;
-  if (y > pageHeight - 30) {
+  const footerReserve = 26;
+  let totalY = pageHeight - footerReserve;
+  if (y > totalY - 10) {
     doc.addPage();
-    y = 20;
+    pintarFondo();
+    totalY = pageHeight - footerReserve;
   }
 
-  const boxW = 72;
-  const boxX = pageWidth - margin - boxW;
-  doc.setFillColor(243, 249, 245);
   doc.setDrawColor(...linea);
-  doc.roundedRect(boxX, y - 5, boxW, 14, 2, 2, 'FD');
+  doc.setLineWidth(0.3);
+  doc.line(margin, totalY - 10, pageWidth - margin, totalY - 10);
+
+  const boxW = 86;
+  const boxX = pageWidth - margin - boxW;
+  doc.setFillColor(...verdeFondoLogo);
+  doc.roundedRect(boxX, totalY - 6, boxW, 14, 1.5, 1.5, 'F');
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
-  doc.setTextColor(...verdeOscuro);
-  doc.text('Total del pedido', boxX + 4, y + 2);
-  doc.setTextColor(...verde);
-  doc.text(formatearMoneda(total), boxX + boxW - 4, y + 2, { align: 'right' });
+  doc.setTextColor(255, 255, 255);
+  doc.text('TOTAL DEL PEDIDO', boxX + 4, totalY + 2.5);
+  doc.setFontSize(11);
+  doc.text(formatearMoneda(total), boxX + boxW - 4, totalY + 2.5, { align: 'right' });
 
-  const footerY = pageHeight - 10;
-  doc.setDrawColor(...linea);
-  doc.line(margin, footerY - 5, pageWidth - margin, footerY - 5);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...gris);
-  doc.text('La Provincia - Documento generado desde la app de toma de pedidos', margin, footerY);
-  doc.text(`Pedido #${pedido.id ?? '-'}`, pageWidth - margin, footerY, { align: 'right' });
+  const totalPages = doc.getNumberOfPages();
+  for (let i = 1; i <= totalPages; i += 1) {
+    doc.setPage(i);
+    const footerY = pageHeight - 10;
+    doc.setDrawColor(...linea);
+    doc.setLineWidth(0.3);
+    doc.line(margin, footerY - 5, pageWidth - margin, footerY - 5);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(...gris);
+    doc.text('La Provincia - Documento generado desde la app de toma de pedidos', margin, footerY);
+    doc.text(`Pedido #${pedido.id ?? '-'} · Página ${i} de ${totalPages}`, pageWidth - margin, footerY, { align: 'right' });
+  }
 
   doc.save(nombreArchivoPedido(pedido));
 }
@@ -553,7 +601,7 @@ async function inicializar() {
   if (btnLogout) {
     btnLogout.addEventListener('click', async () => {
       btnLogout.disabled = true;
-      btnLogout.textContent = 'Saliendo...';
+      btnLogout.textContent = '⏳ Saliendo...';
       await supabase.auth.signOut();
       window.location.replace('index.html');
     });
@@ -588,4 +636,6 @@ async function inicializar() {
   await cargarPedidos();
 }
 
-inicializar();
+if (document.getElementById('historial-lista')) {
+  inicializar();
+}

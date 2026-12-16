@@ -111,8 +111,8 @@ p, h1, h2, h3, h4, h5, h6 {
 }
 
 .brand-logo {
-  width: 112px;
-  height: 112px;
+  width: 140px;
+  height: 140px;
   object-fit: contain;
   margin: 0 auto 16px;
 }
@@ -422,8 +422,8 @@ p, h1, h2, h3, h4, h5, h6 {
 }
 
 .app-brand-logo {
-  width: 40px;
-  height: 40px;
+  width: 52px;
+  height: 52px;
   object-fit: contain;
   flex-shrink: 0;
 }
@@ -1292,4 +1292,64 @@ p, h1, h2, h3, h4, h5, h6 {
   margin-bottom: 18px;
   padding-bottom: 18px;
   border-bottom: 1px solid #e3ece7;
+}
+
+/* Emoji sizing */
+.emoji-icon {
+  font-size: 1.45em;
+  line-height: 1;
+  vertical-align: -0.1em;
+  margin-right: 0.2em;
+}
+.emoji-hero {
+  font-size: 2.4em;
+  vertical-align: -0.15em;
+}
+.nav-label {
+  font-size: 14px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.welcome-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.welcome-kicker .emoji-icon {
+  font-size: 1.6em;
+}
+.panel-title .emoji-icon,
+.welcome-title .emoji-icon {
+  font-size: 1.2em;
+}
+.label {
+  font-size: 15px;
+}
+.label .emoji-icon,
+.pedido-price-label,
+.inventory-metric-label {
+  font-size: 1.05em;
+}
+.btn-primary .btn-text,
+.btn-secondary,
+.btn-ghost {
+  font-size: 1.02em;
+}
+.inventory-name {
+  font-size: 18px;
+}
+.history-client,
+.history-meta,
+.history-date,
+.history-total,
+.pedido-items-title,
+.pedido-price-label,
+.resumen-total {
+  line-height: 1.4;
+}
+.history-date,
+.history-meta,
+.history-total {
+  font-size: 1.02em;
 }

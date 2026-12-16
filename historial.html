@@ -18,7 +18,7 @@
         <span class="app-brand-name">La Provincia</span>
       </div>
       <div class="app-header-actions">
-        <button type="button" class="btn-ghost" id="btn-logout">Cerrar sesión</button>
+        <button type="button" class="btn-ghost" id="btn-logout">🚪 Cerrar sesión</button>
       </div>
     </div>
   </header>
@@ -27,67 +27,50 @@
     <nav class="app-nav" aria-label="Navegación principal">
       <div class="app-nav-inner">
         <a class="nav-item" href="inicio.html">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 10.5 12 3l9 7.5"></path>
-            <path d="M5 9.5V21h14V9.5"></path>
-            <path d="M9 21v-6h6v6"></path>
-          </svg>
-          <span class="nav-label">Inicio</span>
+          <span class="nav-label">🏠 Inicio</span>
         </a>
         <a class="nav-item" href="pedidos.html">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
-            <path d="M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2"></path>
-            <path d="M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"></path>
-            <path d="M9 12h6"></path>
-            <path d="M9 16h6"></path>
-          </svg>
-          <span class="nav-label">Pedidos</span>
+          <span class="nav-label">📝 Pedidos</span>
         </a>
         <a class="nav-item is-active" href="historial.html" aria-current="page">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 12a9 9 0 1 0 3-6.7"></path>
-            <path d="M3 4v5h5"></path>
-            <path d="M12 7v5l3 3"></path>
-          </svg>
-          <span class="nav-label">Historial</span>
+          <span class="nav-label">🕘 Historial</span>
         </a>
       </div>
     </nav>
 
     <main class="app-main">
       <section class="welcome-card">
-        <p class="welcome-kicker">Historial</p>
+        <p class="welcome-kicker"><span class="emoji-icon">🕘</span> Historial</p>
         <h1 class="welcome-title">Historial de pedidos</h1>
       </section>
 
       <section class="panel-card" aria-labelledby="historial-title">
         <div class="panel-head">
           <div>
-            <p class="welcome-kicker">Pedidos</p>
+            <p class="welcome-kicker"><span class="emoji-icon">🧾</span> Pedidos</p>
             <h2 id="historial-title" class="panel-title">Pedidos registrados</h2>
           </div>
-          <button type="button" class="btn-ghost btn-small" id="btn-recargar-historial">Actualizar</button>
+          <button type="button" class="btn-ghost btn-small" id="btn-recargar-historial">🔄 Actualizar</button>
         </div>
 
         <div class="filters-grid">
           <div class="field">
-            <label class="label" for="filtro-fecha-desde">Desde</label>
+            <label class="label" for="filtro-fecha-desde">📅 Desde</label>
             <input class="input" type="date" id="filtro-fecha-desde">
           </div>
           <div class="field">
-            <label class="label" for="filtro-fecha-hasta">Hasta</label>
+            <label class="label" for="filtro-fecha-hasta">📅 Hasta</label>
             <input class="input" type="date" id="filtro-fecha-hasta">
           </div>
           <div class="field">
-            <label class="label" for="filtro-cliente">Cliente</label>
+            <label class="label" for="filtro-cliente">👤 Cliente</label>
             <select class="input input-select" id="filtro-cliente">
               <option value="">Todos los clientes</option>
             </select>
           </div>
           <div class="field filter-actions">
             <label class="label label-spacer" aria-hidden="true">Acciones</label>
-            <button type="button" class="btn-secondary" id="btn-limpiar-filtros">Limpiar filtros</button>
+            <button type="button" class="btn-secondary" id="btn-limpiar-filtros">🧹 Limpiar filtros</button>
           </div>
         </div>
 

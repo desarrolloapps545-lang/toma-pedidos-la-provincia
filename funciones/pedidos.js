@@ -1,4 +1,5 @@
 ﻿import { supabase } from './coneccion.js';
+import { generarPdfPedido } from './historial.js';
 
 const btnLogout = document.getElementById('btn-logout');
 const inventarioGrid = document.getElementById('inventario-grid');
@@ -16,7 +17,6 @@ const clienteMensaje = document.getElementById('cliente-mensaje');
 
 const productoSelect = document.getElementById('producto');
 const pesoInput = document.getElementById('peso');
-const bultosInput = document.getElementById('bultos');
 const precioKgPreview = document.getElementById('precio-kg-preview');
 const subtotalPreview = document.getElementById('subtotal-preview');
 
@@ -24,6 +24,23 @@ const PRODUCTOS_BASE = ['PECHUGA', 'PERNIL', 'ALA ESP', 'ALA HUESO', 'HUESO'];
 const MAX_ITEMS = 5;
 let preciosPorProducto = {};
 let itemsPedido = [];
+
+function emojiProducto(nombre) {
+  const key = String(nombre || '').trim().toUpperCase();
+  const map = {
+    'PECHUGA': '🍗',
+    'PERNIL': '🍖',
+    'ALA ESP': '🪽',
+    'ALA HUESO': '🪽',
+    'HUESO': '🦴',
+  };
+  return map[key] || '📦';
+}
+
+function etiquetaProducto(nombre) {
+  const n = String(nombre || '').trim();
+  return `${emojiProducto(n)} ${n}`.trim();
+}
 
 async function protegerPagina() {
   const { data: { session } } = await supabase.auth.getSession();
@@ -192,15 +209,15 @@ function renderInventario(totales) {
     card.className = 'inventory-card';
     card.innerHTML = `
       <div class="inventory-card-head">
-        <h3 class="inventory-name">${escapeHtml(item.producto)}</h3>
+        <h3 class="inventory-name">${escapeHtml(etiquetaProducto(item.producto))}</h3>
       </div>
       <div class="inventory-metrics">
         <div class="inventory-metric">
-          <span class="inventory-metric-label">Peso total</span>
+          <span class="inventory-metric-label">⚖️ Peso total</span>
           <span class="inventory-metric-value">${formatearCantidad(item.peso)}</span>
         </div>
         <div class="inventory-metric">
-          <span class="inventory-metric-label">Bultos total</span>
+          <span class="inventory-metric-label">📦 Bultos total</span>
           <span class="inventory-metric-value">${formatearCantidad(item.bultos)}</span>
         </div>
       </div>
@@ -212,7 +229,7 @@ function renderInventario(totales) {
 async function cargarInventario() {
   if (!inventarioGrid) return;
   limpiarEstadoInventario();
-  inventarioGrid.innerHTML = '<div class="inventory-loading">Cargando inventario...</div>';
+  inventarioGrid.innerHTML = '<div class="inventory-loading">⏳ Cargando inventario...</div>';
 
   const { data, error } = await supabase
     .from('inventario')
@@ -236,7 +253,7 @@ async function cargarInventario() {
 
 function setClientesLoading() {
   if (!clienteSelect) return;
-  clienteSelect.innerHTML = '<option value="">Cargando clientes...</option>';
+  clienteSelect.innerHTML = '<option value="">⏳ Cargando clientes...</option>';
   clienteSelect.disabled = true;
 }
 
@@ -272,7 +289,7 @@ async function cargarClientes(seleccionar = '', { silencioso = false } = {}) {
     unicos.push(nombre);
   }
 
-  clienteSelect.innerHTML = '<option value="">Selecciona un cliente</option>';
+  clienteSelect.innerHTML = '<option value="">👤 Selecciona un cliente</option>';
   for (const nombre of unicos) {
     const option = document.createElement('option');
     option.value = nombre;
@@ -282,7 +299,7 @@ async function cargarClientes(seleccionar = '', { silencioso = false } = {}) {
   clienteSelect.disabled = false;
 
   if (unicos.length === 0) {
-    clienteSelect.innerHTML = '<option value="">No hay clientes registrados</option>';
+    clienteSelect.innerHTML = '<option value="">⚠️ No hay clientes registrados</option>';
     return;
   }
 
@@ -343,19 +360,6 @@ async function guardarCliente() {
   }
 }
 
-function normalizarMapaPrecios(valor) {
-  if (valor && typeof valor === 'object' && !Array.isArray(valor)) return valor;
-  if (typeof valor === 'string') {
-    try {
-      const parsed = JSON.parse(valor);
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
-    } catch {
-      return {};
-    }
-  }
-  return {};
-}
-
 function obtenerPrecioProducto(producto) {
   if (!producto) return 0;
   if (Object.prototype.hasOwnProperty.call(preciosPorProducto, producto)) {
@@ -367,10 +371,9 @@ function obtenerPrecioProducto(producto) {
 
 async function cargarPrecios() {
   const intentos = [
-    () => supabase.from('kardex').select('precio_venta, created_at').order('created_at', { ascending: false }).limit(50),
-    () => supabase.from('kardex').select('precio_venta, fecha').order('fecha', { ascending: false }).limit(50),
-    () => supabase.from('kardex').select('precio_venta, id').order('id', { ascending: false }).limit(50),
-    () => supabase.from('kardex').select('precio_venta').limit(50),
+    () => supabase.from('precios').select('producto, precio_dia'),
+    () => supabase.from('precios').select('nombre, precio_dia'),
+    () => supabase.from('precios').select('*'),
   ];
 
   let filas = null;
@@ -387,23 +390,20 @@ async function cargarPrecios() {
   }
 
   if (ultimoError) {
-    console.warn('No se pudieron cargar precios desde kardex:', ultimoError);
+    console.warn('No se pudieron cargar precios desde precios:', ultimoError);
     preciosPorProducto = {};
-    mostrarMensajePedido('No se pudieron cargar los precios del kardex. Puedes tomar el pedido, pero el total quedará en 0.', 'info');
+    mostrarMensajePedido('No se pudieron cargar los precios del día. Puedes tomar el pedido, pero el total quedará en $0.', 'info');
     return;
   }
 
   const precios = {};
   for (const row of (filas || [])) {
-    const mapa = normalizarMapaPrecios(row.precio_venta);
-    for (const [k, v] of Object.entries(mapa)) {
-      const nombre = String(k).trim();
-      if (!nombre) continue;
-      const clave = PRODUCTOS_BASE.find((p) => p.toUpperCase() === nombre.toUpperCase()) || nombre;
-      if (precios[clave] === undefined) {
-        precios[clave] = aNumero(v);
-      }
-    }
+    const nombreRaw = row.producto ?? row.nombre ?? row.nombre_producto ?? row.item ?? '';
+    const nombre = String(nombreRaw).trim();
+    if (!nombre) continue;
+    const precio = aNumero(row.precio_dia ?? row.precio ?? row.precio_venta ?? row.valor);
+    const clave = PRODUCTOS_BASE.find((p) => p.toUpperCase() === nombre.toUpperCase()) || nombre;
+    precios[clave] = precio;
   }
 
   preciosPorProducto = precios;
@@ -411,8 +411,8 @@ async function cargarPrecios() {
 
 function llenarSelectProductos() {
   if (!productoSelect) return;
-  productoSelect.innerHTML = ['<option value="">Selecciona un producto</option>']
-    .concat(PRODUCTOS_BASE.map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`))
+  productoSelect.innerHTML = ['<option value="">📦 Selecciona un producto</option>']
+    .concat(PRODUCTOS_BASE.map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(etiquetaProducto(p))}</option>`))
     .join('');
 }
 
@@ -420,23 +420,19 @@ function actualizarEstadoBotonAgregar() {
   if (!btnAgregarItem) return;
   const lleno = itemsPedido.length >= MAX_ITEMS;
   btnAgregarItem.disabled = lleno;
-  btnAgregarItem.textContent = lleno ? 'Máximo 5 productos' : '+ Agregar producto';
+  btnAgregarItem.textContent = lleno ? '⚠️ Máximo 5 productos' : '➕ Agregar producto';
 }
 
 function leerEntradaProducto() {
   const producto = productoSelect?.value?.trim() || '';
   const pesoRaw = pesoInput?.value ?? '';
-  const bultosRaw = bultosInput?.value ?? '';
   const peso = aNumero(pesoRaw);
-  const bultos = aNumero(bultosRaw);
   const precioKg = obtenerPrecioProducto(producto);
   const subtotal = peso * precioKg;
   return {
     producto,
     peso,
-    bultos,
     pesoRaw: String(pesoRaw).trim(),
-    bultosRaw: String(bultosRaw).trim(),
     precio_kg: precioKg,
     subtotal,
   };
@@ -455,7 +451,6 @@ function actualizarPreviewEntrada() {
 function resetearEntradaProducto() {
   if (productoSelect) productoSelect.value = '';
   if (pesoInput) pesoInput.value = '';
-  if (bultosInput) bultosInput.value = '';
   actualizarPreviewEntrada();
   productoSelect?.focus();
 }
@@ -464,20 +459,19 @@ function renderResumenPedido() {
   if (!pedidoResumenContenido) return;
 
   if (itemsPedido.length === 0) {
-    pedidoResumenContenido.innerHTML = '<p class="resumen-vacio">Agrega productos para ver el resumen.</p>';
+    pedidoResumenContenido.innerHTML = '<p class="resumen-vacio">🛒 Agrega productos para ver el resumen.</p>';
     return;
   }
 
   const total = itemsPedido.reduce((acc, item) => acc + aNumero(item.subtotal), 0);
   const filas = itemsPedido.map((item, index) => `
     <tr>
-      <td>${escapeHtml(item.producto)}</td>
+      <td>${escapeHtml(etiquetaProducto(item.producto))}</td>
       <td>${formatearMoneda(item.precio_kg)}</td>
       <td>${formatearCantidad(item.peso)} kg</td>
-      <td>${formatearCantidad(item.bultos)}</td>
       <td>${formatearMoneda(item.subtotal)}</td>
       <td class="resumen-col-accion">
-        <button type="button" class="btn-icon-remove" data-action="quitar" data-index="${index}" aria-label="Quitar ${escapeHtml(item.producto)}">Quitar</button>
+        <button type="button" class="btn-icon-remove" data-action="quitar" data-index="${index}" aria-label="Quitar ${escapeHtml(item.producto)}">🗑️ Quitar</button>
       </td>
     </tr>
   `).join('');
@@ -488,10 +482,9 @@ function renderResumenPedido() {
         <thead>
           <tr>
             <th>Producto</th>
-            <th>Precio/kg</th>
-            <th>Peso (kg)</th>
-            <th>Bultos</th>
-            <th>Subtotal</th>
+            <th>💲 Precio/kg</th>
+            <th>⚖️ Peso (kg)</th>
+            <th>🧮 Subtotal</th>
             <th></th>
           </tr>
         </thead>
@@ -499,7 +492,7 @@ function renderResumenPedido() {
       </table>
     </div>
     <div class="resumen-total">
-      <span>Total del pedido</span>
+      <span>💰 Total del pedido</span>
       <strong>${formatearMoneda(total)}</strong>
     </div>
   `;
@@ -521,9 +514,9 @@ function validarEntrada(entrada) {
   if (!entrada.producto) return 'Selecciona un producto.';
   if (!PRODUCTOS_BASE.includes(entrada.producto)) return 'El producto seleccionado no es válido.';
   if (itemsPedido.some((item) => item.producto === entrada.producto)) return `El producto ${entrada.producto} ya fue agregado.`;
-  if (entrada.pesoRaw === '' || entrada.bultosRaw === '') return 'Completa peso y bultos.';
-  if (entrada.peso < 0 || entrada.bultos < 0) return 'Peso y bultos deben ser mayores o iguales a 0.';
-  if (entrada.peso === 0 && entrada.bultos === 0) return 'Ingresa un peso o cantidad de bultos mayor a 0.';
+  if (entrada.pesoRaw === '') return 'Completa el peso.';
+  if (entrada.peso < 0) return 'El peso debe ser mayor o igual a 0.';
+  if (entrada.peso === 0) return 'Ingresa un peso mayor a 0.';
   return null;
 }
 
@@ -539,7 +532,6 @@ function agregarProductoAlPedido() {
   itemsPedido.push({
     producto: entrada.producto,
     peso: entrada.peso,
-    bultos: entrada.bultos,
     precio_kg: entrada.precio_kg,
     subtotal: entrada.subtotal,
   });
@@ -553,7 +545,6 @@ function construirPayloadPedido(cliente) {
   const detalle = itemsPedido.map((item) => ({
     producto: item.producto,
     peso_kg: item.peso,
-    bultos: item.bultos,
     precio_kg: item.precio_kg,
     subtotal: item.subtotal,
   }));
@@ -565,7 +556,6 @@ function construirPayloadPedido(cliente) {
     cliente: { nombre: cliente },
     producto: detalle.map((d) => d.producto),
     peso: Object.fromEntries(detalle.map((d) => [d.producto, d.peso_kg])),
-    bultos: Object.fromEntries(detalle.map((d) => [d.producto, d.bultos])),
     precio_producto: Object.fromEntries(detalle.map((d) => [d.producto, d.precio_kg])),
     totales_pedido: {
       total,
@@ -576,8 +566,8 @@ function construirPayloadPedido(cliente) {
 }
 
 async function guardarPedido(payload) {
-  const { error } = await supabase.from('pedidos').insert([payload]);
-  return error;
+  const { data, error } = await supabase.from('pedidos').insert([payload]).select().single();
+  return { data, error };
 }
 
 async function onSubmitPedido(event) {
@@ -586,7 +576,7 @@ async function onSubmitPedido(event) {
 
   const cliente = clienteSelect?.value?.trim() || '';
   if (!cliente) {
-    mostrarMensajePedido('Selecciona un cliente.', 'error');
+    mostrarMensajePedido('👤 Selecciona un cliente.', 'error');
     return;
   }
   if (itemsPedido.length < 1) {
@@ -602,14 +592,21 @@ async function onSubmitPedido(event) {
   setGuardando(true);
 
   try {
-    const error = await guardarPedido(payload);
+    const { data, error } = await guardarPedido(payload);
     if (error) {
       console.error('Error guardando pedido:', error);
       mostrarMensajePedido(`No se pudo guardar el pedido: ${error.message}`, 'error');
       return;
     }
 
-    mostrarMensajePedido('Pedido guardado correctamente.', 'ok');
+    const pedidoGuardado = { ...payload, ...(data || {}) };
+    try {
+      await generarPdfPedido(pedidoGuardado);
+      mostrarMensajePedido('Pedido guardado y PDF descargado.', 'ok');
+    } catch (pdfError) {
+      console.error('Pedido guardado, pero falló el PDF:', pdfError);
+      mostrarMensajePedido('Pedido guardado, pero no se pudo descargar el PDF.', 'error');
+    }
     pedidoForm.reset();
     itemsPedido = [];
     renderResumenPedido();
@@ -630,7 +627,7 @@ async function inicializar() {
   if (btnLogout) {
     btnLogout.addEventListener('click', async () => {
       btnLogout.disabled = true;
-      btnLogout.textContent = 'Saliendo…';
+      btnLogout.textContent = '⏳ Saliendo…';
       await supabase.auth.signOut();
       window.location.replace('index.html');
     });
@@ -650,7 +647,7 @@ async function inicializar() {
     });
   }
 
-  [productoSelect, pesoInput, bultosInput].forEach((el) => {
+  [productoSelect, pesoInput].forEach((el) => {
     if (!el) return;
     el.addEventListener('input', actualizarPreviewEntrada);
     el.addEventListener('change', actualizarPreviewEntrada);

@@ -8,6 +8,23 @@ const btnRecargarInventario = document.getElementById('btn-recargar-inventario')
 
 const PRODUCTOS_BASE = ['PECHUGA', 'PERNIL', 'ALA ESP', 'ALA HUESO', 'HUESO'];
 
+function emojiProducto(nombre) {
+  const key = String(nombre || '').trim().toUpperCase();
+  const map = {
+    'PECHUGA': '🍗',
+    'PERNIL': '🍖',
+    'ALA ESP': '🪽',
+    'ALA HUESO': '🪽',
+    'HUESO': '🦴',
+  };
+  return map[key] || '📦';
+}
+
+function etiquetaProducto(nombre) {
+  const n = String(nombre || '').trim();
+  return `${emojiProducto(n)} ${n}`.trim();
+}
+
 async function protegerPagina() {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) {
@@ -127,15 +144,15 @@ function renderInventario(totales) {
     card.className = 'inventory-card';
     card.innerHTML = `
       <div class="inventory-card-head">
-        <h3 class="inventory-name">${escapeHtml(item.producto)}</h3>
+        <h3 class="inventory-name">${escapeHtml(etiquetaProducto(item.producto))}</h3>
       </div>
       <div class="inventory-metrics">
         <div class="inventory-metric">
-          <span class="inventory-metric-label">Peso total</span>
+          <span class="inventory-metric-label">⚖️ Peso total</span>
           <span class="inventory-metric-value">${formatearCantidad(item.peso)}</span>
         </div>
         <div class="inventory-metric">
-          <span class="inventory-metric-label">Bultos total</span>
+          <span class="inventory-metric-label">📦 Bultos total</span>
           <span class="inventory-metric-value">${formatearCantidad(item.bultos)}</span>
         </div>
       </div>
@@ -156,7 +173,7 @@ function escapeHtml(texto) {
 async function cargarInventario() {
   if (!inventarioGrid) return;
   limpiarEstado();
-  inventarioGrid.innerHTML = '<div class="inventory-loading">Cargando inventario…</div>';
+  inventarioGrid.innerHTML = '<div class="inventory-loading">⏳ Cargando inventario…</div>';
 
   const { data, error } = await supabase
     .from('inventario')
@@ -189,7 +206,7 @@ if (session) {
 if (btnLogout) {
   btnLogout.addEventListener('click', async () => {
     btnLogout.disabled = true;
-    btnLogout.textContent = 'Saliendo…';
+    btnLogout.textContent = '⏳ Saliendo…';
     await supabase.auth.signOut();
     window.location.replace('index.html');
   });
