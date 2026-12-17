@@ -83,6 +83,48 @@
     </main>
   </div>
 
+  <div class="modal" id="modal-editar" aria-hidden="true">
+    <div class="modal-backdrop" id="modal-editar-backdrop"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-editar-title">
+      <div class="modal-head">
+        <div>
+          <p class="welcome-kicker"><span class="emoji-icon">✏️</span> Editar pedido</p>
+          <h2 id="modal-editar-title" class="panel-title">Pedido #<span id="editar-pedido-id"></span></h2>
+        </div>
+        <button type="button" class="btn-ghost btn-small" id="btn-cerrar-modal">✖️ Cerrar</button>
+      </div>
+      <form id="form-editar-pedido" class="pedido-form" novalidate>
+        <div class="field">
+          <label class="label" for="editar-cliente">👤 Cliente</label>
+          <select class="input input-select" id="editar-cliente"></select>
+        </div>
+        <div class="pedido-items-block">
+          <div class="pedido-items-head">
+            <div>
+              <h3 class="pedido-items-title">🍗 Productos</h3>
+            </div>
+          </div>
+          <div id="editar-items" class="editar-items"></div>
+          <div class="pedido-entry-actions">
+            <button type="button" class="btn-secondary" id="btn-editar-agregar-item">➕ Agregar producto</button>
+          </div>
+        </div>
+        <div class="resumen-total editar-total">
+          <span>💰 Total</span>
+          <strong id="editar-total">$0</strong>
+        </div>
+        <p id="editar-mensaje" class="mensaje" role="status" aria-live="polite"></p>
+        <div class="form-actions modal-actions">
+          <button type="button" class="btn-ghost" id="btn-cancelar-edicion">Cancelar</button>
+          <button type="submit" class="btn-primary" id="btn-guardar-edicion">
+            <span class="btn-text">✅ Guardar cambios</span>
+            <span class="btn-spinner" aria-hidden="true"></span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script type="module" src="funciones/coneccion.js"></script>
   <script type="module" src="funciones/historial.js"></script>
 </body>

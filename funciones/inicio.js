@@ -149,7 +149,7 @@ function renderInventario(totales) {
       <div class="inventory-metrics">
         <div class="inventory-metric">
           <span class="inventory-metric-label">⚖️ Peso total</span>
-          <span class="inventory-metric-value">${formatearCantidad(item.peso)}</span>
+          <span class="inventory-metric-value">${formatearCantidad(item.peso)} kg</span>
         </div>
         <div class="inventory-metric">
           <span class="inventory-metric-label">📦 Bultos total</span>

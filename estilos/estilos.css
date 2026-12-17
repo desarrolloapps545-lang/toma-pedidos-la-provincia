@@ -1353,3 +1353,102 @@ p, h1, h2, h3, h4, h5, h6 {
 .history-total {
   font-size: 1.02em;
 }
+
+/* Modal edición historial */
+.modal {
+  position: fixed;
+  inset: 0;
+  display: none;
+  z-index: 100;
+}
+.modal.is-open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(26, 42, 31, 0.35);
+}
+.modal-card {
+  position: relative;
+  width: min(860px, 100%);
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid #e3ece6;
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: var(--shadow);
+}
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.editar-items {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.editar-item-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.9fr) auto;
+  gap: 12px;
+  align-items: end;
+  padding: 14px;
+  background: #fbfdfb;
+  border: 1px solid #e3ece7;
+  border-radius: 12px;
+}
+.editar-item-row .field {
+  margin: 0;
+}
+.btn-icon-remove {
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #9a3b2f;
+  background: #fff7f6;
+  border: 1px solid #f0d6d2;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.btn-icon-remove:hover {
+  background: #fdecea;
+}
+.modal-actions {
+  justify-content: flex-end;
+}
+.history-card-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+@media (max-width: 720px) {
+  .modal-card {
+    padding: 18px;
+  }
+  .modal-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .editar-item-row {
+    grid-template-columns: 1fr;
+  }
+  .modal-actions {
+    flex-direction: column-reverse;
+  }
+  .modal-actions .btn-primary,
+  .modal-actions .btn-ghost {
+    width: 100%;
+  }
+}
+
+.editar-total { margin-top: 10px; }
+.editar-precio { min-height: 52px; display: flex; align-items: center; padding: 0 4px; font-weight: 600; color: var(--ink); }

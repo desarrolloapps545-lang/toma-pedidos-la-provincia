@@ -13,6 +13,24 @@ const btnLimpiarFiltros = document.getElementById('btn-limpiar-filtros');
 const LOGO_URL = 'imagenes/logo_provincia.png';
 let logoDataUrl = null;
 let pedidosCache = [];
+let clientesCache = [];
+let preciosPorProducto = {};
+let pedidoEditando = null;
+let itemsEditando = [];
+
+const PRODUCTOS_BASE = ['PECHUGA', 'PERNIL', 'ALA ESP', 'ALA HUESO', 'HUESO'];
+
+const modalEditar = document.getElementById('modal-editar');
+const modalEditarBackdrop = document.getElementById('modal-editar-backdrop');
+const btnCerrarModal = document.getElementById('btn-cerrar-modal');
+const btnCancelarEdicion = document.getElementById('btn-cancelar-edicion');
+const formEditarPedido = document.getElementById('form-editar-pedido');
+const editarPedidoId = document.getElementById('editar-pedido-id');
+const editarCliente = document.getElementById('editar-cliente');
+const editarItemsEl = document.getElementById('editar-items');
+const btnEditarAgregarItem = document.getElementById('btn-editar-agregar-item');
+const editarMensaje = document.getElementById('editar-mensaje');
+const btnGuardarEdicion = document.getElementById('btn-guardar-edicion');
 
 function emojiProducto(nombre) {
   const key = String(nombre || '').trim().toUpperCase();
@@ -50,6 +68,18 @@ function limpiarEstado() {
   if (!estadoEl) return;
   estadoEl.textContent = '';
   estadoEl.className = 'mensaje';
+}
+
+function mostrarMensajeEdicion(texto, tipo = 'info') {
+  if (!editarMensaje) return;
+  editarMensaje.textContent = texto;
+  editarMensaje.className = `mensaje mensaje-${tipo} visible`;
+}
+
+function limpiarMensajeEdicion() {
+  if (!editarMensaje) return;
+  editarMensaje.textContent = '';
+  editarMensaje.className = 'mensaje';
 }
 
 function aNumero(valor) {
@@ -208,6 +238,62 @@ function obtenerPedidosVisibles() {
   return pedidosCache.filter((p) => !esDespachado(p.estado));
 }
 
+function obtenerPrecioProducto(producto) {
+  if (!producto) return 0;
+  if (Object.prototype.hasOwnProperty.call(preciosPorProducto, producto)) {
+    return aNumero(preciosPorProducto[producto]);
+  }
+  const key = Object.keys(preciosPorProducto).find((k) => String(k).trim().toUpperCase() === producto.toUpperCase());
+  return key ? aNumero(preciosPorProducto[key]) : 0;
+}
+
+async function cargarClientesHistorial() {
+  const { data, error } = await supabase
+    .from('clientes')
+    .select('cliente')
+    .order('cliente', { ascending: true });
+  if (error) {
+    console.warn('No se pudieron cargar clientes para edición:', error);
+    return;
+  }
+  const nombres = (Array.isArray(data) ? data : [])
+    .map((row) => String(row.cliente ?? '').trim())
+    .filter(Boolean);
+  const vistos = new Set();
+  clientesCache = [];
+  for (const nombre of nombres) {
+    const key = claveCliente(nombre);
+    if (!key || vistos.has(key)) continue;
+    vistos.add(key);
+    clientesCache.push(nombre);
+  }
+}
+
+async function cargarPreciosHistorial() {
+  const intentos = [
+    () => supabase.from('precios').select('producto, precio_dia'),
+    () => supabase.from('precios').select('nombre, precio_dia'),
+    () => supabase.from('precios').select('*'),
+  ];
+  let filas = null;
+  for (const ejecutar of intentos) {
+    const { data, error } = await ejecutar();
+    if (!error) {
+      filas = Array.isArray(data) ? data : [];
+      break;
+    }
+  }
+  const precios = {};
+  for (const row of (filas || [])) {
+    const nombreRaw = row.producto ?? row.nombre ?? row.nombre_producto ?? row.item ?? '';
+    const nombre = String(nombreRaw).trim();
+    if (!nombre) continue;
+    const clave = PRODUCTOS_BASE.find((p) => p.toUpperCase() === nombre.toUpperCase()) || nombre;
+    precios[clave] = aNumero(row.precio_dia ?? row.precio ?? row.precio_venta ?? row.valor);
+  }
+  preciosPorProducto = precios;
+}
+
 function poblarFiltroClientes(pedidos) {
   if (!filtroCliente) return;
   const valorActual = filtroCliente.value;
@@ -216,6 +302,12 @@ function poblarFiltroClientes(pedidos) {
 
   for (const pedido of pedidos) {
     const nombre = normalizarCliente(pedido.cliente);
+    const key = claveCliente(nombre);
+    if (!key || vistos.has(key)) continue;
+    vistos.add(key);
+    clientes.push(nombre);
+  }
+  for (const nombre of clientesCache) {
     const key = claveCliente(nombre);
     if (!key || vistos.has(key)) continue;
     vistos.add(key);
@@ -292,6 +384,7 @@ function renderPedidos(pedidos) {
           </div>
         </div>
         <div class="history-card-actions">
+          <button type="button" class="btn-secondary btn-small" data-action="editar" data-id="${pedido.id}">✏️ Editar</button>
           <button type="button" class="btn-secondary btn-small" data-action="pdf" data-id="${pedido.id}">📄 Descargar PDF</button>
         </div>
       </article>
@@ -315,6 +408,15 @@ function renderPedidos(pedidos) {
         btn.disabled = false;
         btn.textContent = original;
       }
+    });
+  });
+
+  listaEl.querySelectorAll('[data-action="editar"]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-id');
+      const pedido = pedidosCache.find((p) => String(p.id) === String(id));
+      if (!pedido) return;
+      await abrirModalEdicion(pedido);
     });
   });
 }
@@ -595,6 +697,192 @@ export async function generarPdfPedido(pedido) {
   doc.save(nombreArchivoPedido(pedido));
 }
 
+function poblarSelectClientesEdicion(seleccionado = '') {
+  if (!editarCliente) return;
+  const nombres = [...clientesCache];
+  const sel = String(seleccionado || '').trim();
+  if (sel && !nombres.some((n) => claveCliente(n) === claveCliente(sel))) {
+    nombres.unshift(sel);
+  }
+  editarCliente.innerHTML = '<option value="">👤 Selecciona un cliente</option>' +
+    nombres.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+  if (sel) {
+    const match = nombres.find((n) => claveCliente(n) === claveCliente(sel));
+    if (match) editarCliente.value = match;
+  }
+}
+
+function totalEditando() {
+  return itemsEditando.reduce((acc, it) => acc + (aNumero(it.peso) * obtenerPrecioProducto(it.producto)), 0);
+}
+
+function renderEditarItems() {
+  if (!editarItemsEl) return;
+  if (!itemsEditando.length) {
+    editarItemsEl.innerHTML = '<p class="resumen-vacio">🛒 Agrega productos al pedido.</p>';
+  } else {
+    editarItemsEl.innerHTML = itemsEditando.map((item, index) => {
+      const opciones = ['<option value="">📦 Selecciona producto</option>']
+        .concat(PRODUCTOS_BASE.map((p) => {
+          const selected = p.toUpperCase() === String(item.producto || '').toUpperCase() ? ' selected' : '';
+          return `<option value="${escapeHtml(p)}"${selected}>${escapeHtml(etiquetaProducto(p))}</option>`;
+        }))
+        .join('');
+      const precio = obtenerPrecioProducto(item.producto);
+      const subtotal = aNumero(item.peso) * precio;
+      return `
+        <div class="editar-item-row" data-index="${index}">
+          <div class="field">
+            <label class="label">📦 Producto</label>
+            <select class="input input-select" data-field="producto">${opciones}</select>
+          </div>
+          <div class="field">
+            <label class="label">⚖️ Peso (kg)</label>
+            <input class="input" type="number" min="0" step="0.01" inputmode="decimal" data-field="peso" value="${escapeHtml(String(item.peso ?? ''))}" placeholder="0.00">
+          </div>
+          <div class="field">
+            <label class="label">💲 Precio/kg</label>
+            <div class="editar-precio" data-role="precio">${formatearMoneda(precio)} <span class="history-meta">· ${formatearMoneda(subtotal)}</span></div>
+          </div>
+          <div class="field">
+            <label class="label label-spacer" aria-hidden="true">Acción</label>
+            <button type="button" class="btn-icon-remove" data-action="quitar-item" data-index="${index}">🗑️ Quitar</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const totalEl = document.getElementById('editar-total');
+  if (totalEl) totalEl.textContent = formatearMoneda(totalEditando());
+
+  editarItemsEl.querySelectorAll('[data-field="producto"]').forEach((el) => {
+    el.addEventListener('change', (e) => {
+      const row = e.target.closest('.editar-item-row');
+      const idx = Number(row?.dataset.index);
+      if (!Number.isInteger(idx) || !itemsEditando[idx]) return;
+      itemsEditando[idx].producto = e.target.value;
+      renderEditarItems();
+    });
+  });
+  editarItemsEl.querySelectorAll('[data-field="peso"]').forEach((el) => {
+    el.addEventListener('input', (e) => {
+      const row = e.target.closest('.editar-item-row');
+      const idx = Number(row?.dataset.index);
+      if (!Number.isInteger(idx) || !itemsEditando[idx]) return;
+      itemsEditando[idx].peso = e.target.value;
+      const precio = obtenerPrecioProducto(itemsEditando[idx].producto);
+      const subtotal = aNumero(e.target.value) * precio;
+      const precioEl = row.querySelector('[data-role="precio"]');
+      if (precioEl) precioEl.innerHTML = `${formatearMoneda(precio)} <span class="history-meta">· ${formatearMoneda(subtotal)}</span>`;
+      const totalEl2 = document.getElementById('editar-total');
+      if (totalEl2) totalEl2.textContent = formatearMoneda(totalEditando());
+    });
+  });
+  editarItemsEl.querySelectorAll('[data-action="quitar-item"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.getAttribute('data-index'));
+      if (!Number.isInteger(idx)) return;
+      itemsEditando.splice(idx, 1);
+      renderEditarItems();
+    });
+  });
+}
+
+function abrirModalEdicion(pedido) {
+  pedidoEditando = pedido;
+  itemsEditando = obtenerItemsPedido(pedido).map((it) => ({
+    producto: it.producto,
+    peso: String(it.peso ?? ''),
+  }));
+  if (!itemsEditando.length) itemsEditando.push({ producto: '', peso: '' });
+  if (editarPedidoId) editarPedidoId.textContent = String(pedido.id ?? '');
+  poblarSelectClientesEdicion(normalizarCliente(pedido.cliente));
+  limpiarMensajeEdicion();
+  renderEditarItems();
+  modalEditar?.classList.add('is-open');
+  modalEditar?.setAttribute('aria-hidden', 'false');
+}
+
+function cerrarModalEdicion() {
+  if (modalEditar?.contains(document.activeElement) && typeof document.activeElement.blur === 'function') {
+    document.activeElement.blur();
+  }
+  modalEditar?.classList.remove('is-open');
+  modalEditar?.setAttribute('aria-hidden', 'true');
+  pedidoEditando = null;
+  itemsEditando = [];
+  limpiarMensajeEdicion();
+}
+
+async function guardarEdicionPedido(event) {
+  event.preventDefault();
+  if (!pedidoEditando) return;
+  limpiarMensajeEdicion();
+
+  const cliente = editarCliente?.value?.trim() || '';
+  if (!cliente) {
+    mostrarMensajeEdicion('👤 Selecciona un cliente.', 'error');
+    return;
+  }
+
+  const items = itemsEditando.map((it) => {
+    const producto = String(it.producto || '').trim();
+    const peso = aNumero(it.peso);
+    const precioKg = obtenerPrecioProducto(producto);
+    return { producto, peso, precio_kg: precioKg, subtotal: peso * precioKg, pesoRaw: String(it.peso ?? '').trim() };
+  });
+
+  if (!items.length) {
+    mostrarMensajeEdicion('Agrega al menos un producto.', 'error');
+    return;
+  }
+  const vistos = new Set();
+  for (const item of items) {
+    if (!item.producto) { mostrarMensajeEdicion('Selecciona un producto en cada fila.', 'error'); return; }
+    const key = item.producto.toUpperCase();
+    if (vistos.has(key)) { mostrarMensajeEdicion(`El producto ${item.producto} está repetido.`, 'error'); return; }
+    vistos.add(key);
+    if (item.pesoRaw === '' || item.peso <= 0) { mostrarMensajeEdicion(`Ingresa un peso válido para ${item.producto}.`, 'error'); return; }
+  }
+
+  const detalle = items.map((d) => ({ producto: d.producto, peso_kg: d.peso, precio_kg: d.precio_kg, subtotal: d.subtotal }));
+  const total = detalle.reduce((acc, d) => acc + aNumero(d.subtotal), 0);
+  const payload = {
+    cliente: { nombre: cliente },
+    producto: detalle.map((d) => d.producto),
+    peso: Object.fromEntries(detalle.map((d) => [d.producto, d.peso_kg])),
+    precio_producto: Object.fromEntries(detalle.map((d) => [d.producto, d.precio_kg])),
+    totales_pedido: {
+      total,
+      subtotal_por_producto: Object.fromEntries(detalle.map((d) => [d.producto, d.subtotal])),
+    },
+  };
+
+  if (btnGuardarEdicion) { btnGuardarEdicion.disabled = true; btnGuardarEdicion.classList.add('is-loading'); }
+  try {
+    const { data, error } = await supabase
+      .from('pedidos')
+      .update(payload)
+      .eq('id', pedidoEditando.id)
+      .select()
+      .single();
+    if (error) throw error;
+
+    const actualizado = { ...pedidoEditando, ...payload, ...(data || {}) };
+    pedidosCache = pedidosCache.map((p) => (String(p.id) === String(actualizado.id) ? actualizado : p));
+    poblarFiltroClientes(obtenerPedidosVisibles());
+    aplicarFiltros();
+    mostrarEstado(`Pedido #${actualizado.id} actualizado.`, 'ok');
+    cerrarModalEdicion();
+  } catch (err) {
+    console.error('Error actualizando pedido:', err);
+    mostrarMensajeEdicion(`No se pudo guardar: ${err.message || 'error inesperado'}.`, 'error');
+  } finally {
+    if (btnGuardarEdicion) { btnGuardarEdicion.disabled = false; btnGuardarEdicion.classList.remove('is-loading'); }
+  }
+}
+
 async function inicializar() {
   await protegerPagina();
 
@@ -611,7 +899,9 @@ async function inicializar() {
     btnRecargar.addEventListener('click', async () => {
       btnRecargar.disabled = true;
       try {
-        await cargarPedidos();
+        await Promise.all([cargarClientesHistorial(), cargarPreciosHistorial(), cargarPedidos()]);
+        poblarFiltroClientes(obtenerPedidosVisibles());
+        aplicarFiltros();
       } finally {
         btnRecargar.disabled = false;
       }
@@ -633,6 +923,21 @@ async function inicializar() {
     });
   }
 
+  if (btnCerrarModal) btnCerrarModal.addEventListener('click', cerrarModalEdicion);
+  if (btnCancelarEdicion) btnCancelarEdicion.addEventListener('click', cerrarModalEdicion);
+  if (modalEditarBackdrop) modalEditarBackdrop.addEventListener('click', cerrarModalEdicion);
+  if (btnEditarAgregarItem) {
+    btnEditarAgregarItem.addEventListener('click', () => {
+      itemsEditando.push({ producto: '', peso: '' });
+      renderEditarItems();
+    });
+  }
+  if (formEditarPedido) formEditarPedido.addEventListener('submit', guardarEdicionPedido);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modalEditar?.classList.contains('is-open')) cerrarModalEdicion();
+  });
+
+  await Promise.all([cargarClientesHistorial(), cargarPreciosHistorial()]);
   await cargarPedidos();
 }
 
